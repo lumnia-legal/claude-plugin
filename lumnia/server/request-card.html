@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lumnia request</title>
+<style>
+  :root {
+    --bg: #ffffff; --panel: #f6f5f2; --line: #e4e1da; --text: #1d1c1a;
+    --muted: #6b6862; --accent: #2f5d50; --accent-soft: #e3eee9; --accent-text: #ffffff;
+    --warn: #8a5a00; --warn-soft: #fbf1dc;
+    --font: var(--font-sans, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1f1e1c; --panel: #292825; --line: #3a3834; --text: #eceae4;
+      --muted: #a29e96; --accent: #7fb8a5; --accent-soft: #2a3a34; --accent-text: #12201b;
+      --warn: #e8b85c; --warn-soft: #3a3020;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #1f1e1c; --panel: #292825; --line: #3a3834; --text: #eceae4;
+    --muted: #a29e96; --accent: #7fb8a5; --accent-soft: #2a3a34; --accent-text: #12201b;
+    --warn: #e8b85c; --warn-soft: #3a3020;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 var(--font); }
+  .card { padding: 16px; display: grid; gap: 14px; }
+  .top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+  .eyebrow { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  h1 { font-size: 16px; margin: 2px 0 0; font-weight: 600; }
+  .stage { color: var(--muted); font-size: 13px; }
+  button, .link { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--text); padding: 6px 10px; white-space: nowrap; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+  button:disabled { opacity: .5; cursor: default; }
+  .track { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .step { display: grid; gap: 6px; font-size: 12px; color: var(--muted); }
+  .bar { height: 6px; border-radius: 3px; background: var(--line); }
+  .step.done .bar { background: var(--accent); }
+  .step.now .bar { background: linear-gradient(90deg, var(--accent) 50%, var(--line) 50%); }
+  .step.now { color: var(--text); font-weight: 600; }
+  .step.done { color: var(--text); }
+  section { display: grid; gap: 8px; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0; font-weight: 600; }
+  .doc { display: grid; gap: 14px; }
+  .doc p { margin: 0; }
+  ol { margin: 0; padding-left: 20px; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+  .fact { background: var(--panel); border-radius: 8px; padding: 8px 10px; }
+  .fact small { display: block; color: var(--muted); font-size: 11px; }
+  .fact.unset { color: var(--muted); }
+  ul { margin: 0; padding-left: 18px; }
+  li { margin: 2px 0; }
+  .tag { font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 6px; margin-left: 6px; }
+  .firm { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .firm:last-child { border-bottom: 0; }
+  .firm span:last-child { color: var(--muted); font-size: 13px; text-align: right; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .hint { color: var(--muted); font-size: 12px; }
+  .empty { color: var(--muted); padding: 24px 16px; text-align: center; }
+  .next { background: var(--warn-soft); color: var(--warn); border-radius: 8px; padding: 10px 12px; display: grid; gap: 2px; }
+  .working { display: flex; gap: 10px; align-items: flex-start; background: var(--panel); border-radius: 8px; padding: 10px 12px; }
+  .working b { display: block; }
+  .working .sub { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+  .dot { flex: none; width: 10px; height: 10px; margin-top: 5px; border-radius: 50%; background: var(--accent); animation: pulse 1.2s ease-in-out infinite; }
+  .track.busy .step.now .bar { animation: pulse 1.2s ease-in-out infinite; }
+  .skel { height: 10px; border-radius: 5px; background: var(--line); animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+  @media (prefers-reduced-motion: reduce) { .dot, .skel, .track.busy .step.now .bar { animation: none; } }
+  details > summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+  details[open] > summary { margin-bottom: 10px; }
+  .matches { display: grid; gap: 8px; }
+  .match { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 6px; }
+  .match-top { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .match-top b { font-size: 15px; }
+  .rank { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .fit { margin-left: auto; background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 1px 9px; font-weight: 600; font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .match p { margin: 0; }
+  .match h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 8px 0 2px; font-weight: 600; }
+  .tag.on { color: var(--accent); border-color: var(--accent); }
+  .match-top label { display: flex; gap: 8px; align-items: baseline; cursor: pointer; }
+  .match-top input { accent-color: var(--accent); margin: 0; transform: translateY(1px); }
+  .match.picked { border-color: var(--accent); }
+  .act { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: var(--panel); border-radius: 10px; padding: 10px 12px; }
+  .act .hint { flex: 1 1 180px; }
+  .letter { background: var(--panel); border-radius: 8px; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .qa { border-left: 3px solid var(--line); padding: 2px 0 2px 10px; display: grid; gap: 2px; }
+  .qa.open { border-left-color: var(--warn); }
+  .qa small { color: var(--muted); }
+  .due { color: var(--muted); font-size: 12px; }
+  .nums { display: flex; gap: 6px 16px; flex-wrap: wrap; font-size: 13px; }
+  .nums b { font-variant-numeric: tabular-nums; }
+  .nums .over { color: var(--warn); }
+  .tag.warn { color: var(--warn); border-color: var(--warn); }
+  .blocked { color: var(--warn); font-size: 13px; }
+  @media (max-width: 420px) { .top { flex-direction: column; } .track { gap: 4px; } }
+</style>
+</head>
+<body>
+<div id="root"><div class="empty">Loading the request…</div></div>
+<script>
+(() => {
+  // Minimal MCP Apps client: JSON-RPC over postMessage with the host.
+  let nextId = 1;
+  const pending = new Map();
+  const host = window.parent;
+  const post = (m) => host.postMessage({ jsonrpc: "2.0", ...m }, "*");
+  const request = (method, params, wait = 15000) =>
+    new Promise((resolve, reject) => {
+      const id = nextId++;
+      pending.set(id, { resolve, reject });
+      post({ id, method, params });
+      setTimeout(() => pending.has(id) && (pending.delete(id), reject(new Error("timeout"))), wait);
+    });
+  const notify = (method, params) => post({ method, params });
+
+  const STEPS = ["Draft", "Match", "Connect", "Engage"];
+  let data = null;      // the latest result
+  let toolName = "";    // which tool this card belongs to, when the host says
+  let input = null;     // that tool's arguments, known before the result
+  let checks = 0;       // follow-up checks made while Lumnia is still working
+  let checking = false;
+  let said = "";        // what this card last posted to the chat, if anything
+  let sending = false;
+  const picked = new Set(); // firms ticked for the shortlist
+  let chosen = "";          // the proposal selected to take forward
+
+  function applyContext(ctx) {
+    if (!ctx) return;
+    if (ctx.theme) document.documentElement.dataset.theme = ctx.theme;
+    const vars = ctx.styles && ctx.styles.variables;
+    if (vars) for (const [k, v] of Object.entries(vars)) if (v) document.documentElement.style.setProperty(k, v);
+    const name = ctx.toolInfo && ctx.toolInfo.tool && ctx.toolInfo.tool.name;
+    if (name) { toolName = String(name).split("__").pop(); if (!data) renderWorking(); }
+  }
+
+  /** Pull the result object out of a tool result, wherever the host put it. */
+  function payload(r) {
+    if (!r) return null;
+    if (r.structuredContent) return r.structuredContent;
+    const t = (r.content || []).find((c) => c.type === "text");
+    if (!t) return null;
+    // The JSON sits after any note or Markdown review.
+    for (let i = t.text.indexOf("{"); i !== -1; i = t.text.indexOf("{", i + 1)) {
+      if (i && t.text[i - 1] !== "\n") continue;
+      try { return JSON.parse(t.text.slice(i)); } catch {}
+    }
+    return null;
+  }
+
+  function take(r) {
+    const out = payload(r);
+    if (out && !r.isError) { data = out; render(); return true; }
+    if (r && r.isError) renderMessage((r.content && r.content[0] && r.content[0].text) || "Lumnia could not complete this.", true);
+    return false;
+  }
+
+  window.addEventListener("message", (e) => {
+    if (e.source !== host) return;
+    const m = e.data;
+    if (!m || m.jsonrpc !== "2.0") return;
+    if (m.id != null && pending.has(m.id) && !m.method) {
+      const p = pending.get(m.id); pending.delete(m.id);
+      m.error ? p.reject(m.error) : p.resolve(m.result);
+      return;
+    }
+    if (m.method === "ui/notifications/tool-input" || m.method === "ui/notifications/tool-input-partial") {
+      input = (m.params && m.params.arguments) || input;
+      if (!data) renderWorking();
+    } else if (m.method === "ui/notifications/tool-result") {
+      if (!take(m.params || {}) && !(m.params || {}).isError) renderMessage("Lumnia sent nothing to show here. The answer is in the chat.");
+    } else if (m.method === "ui/notifications/tool-cancelled") {
+      if (!data) renderMessage("This step was stopped before Lumnia finished.");
+    } else if (m.method === "ui/notifications/host-context-changed") applyContext(m.params);
+    else if (m.id != null && m.method) post({ id: m.id, result: {} }); // teardown, ping
+  });
+
+  // The card never changes a request itself. A button posts the user's choice
+  // to the chat as their own message, and Claude acts on that.
+  async function say(text) {
+    if (sending) return;
+    sending = true; render();
+    const send = (content) => request("ui/message", { role: "user", content }, 60000);
+    let ok = true;
+    try { await send([{ type: "text", text }]); }
+    catch (e) {
+      ok = false;
+      // Older hosts take one content block instead of a list.
+      if (e && e.code === -32602) try { await send({ type: "text", text }); ok = true; } catch {}
+    }
+    sending = false;
+    if (ok) { said = text; render(); }
+    else { render(); renderMessage(`This could not be sent from the card. Type it in the chat instead: "${text}"`, true); }
+  }
+
+  // Approve only what the card shows: if the request moved on, show the new one.
+  async function approve() {
+    const d = data;
+    try {
+      const r = await request("tools/call", { name: "get_request", arguments: { requestId: d.requestId } }, 8000);
+      const now = payload(r);
+      if (now && now.version != null && d.version != null && now.version !== d.version) {
+        take(r);
+        return renderMessage("The request changed after this card was shown. This is the latest version: approve it here if it is right.", true);
+      }
+    } catch {}
+    say(`Approve the request "${d.title}"${d.version != null ? ` (version ${d.version})` : ""}.`);
+  }
+
+  const names = (xs) => xs.length > 1 ? xs.slice(0, -1).join(", ") + " and " + xs[xs.length - 1] : xs[0] || "";
+
+  /** The one thing the user can decide from this card right now. */
+  function action(d) {
+    if (d.stillWorking || d.engagedFirm) return null;
+    if (said) return h("div", { class: "act", role: "status" }, h("span", { class: "hint" }, "Sent to the chat: “" + said + "”"));
+    const bar = (label, run, hint, off) => h("div", { class: "act" },
+      h("button", { class: "primary", disabled: off || sending, onclick: run }, sending ? "Sending…" : label),
+      h("span", { class: "hint" }, hint));
+    const questions = (d.openQuestions || []).length + (d.detailQuestions || []).length;
+    if (d.engagementDraft) return null;
+    if (d.view === "proposals") {
+      const p = (d.proposals || []).find((x) => x.proposalId === chosen);
+      if (!(d.proposals || []).length) return null;
+      return bar(p ? `Take ${p.firm} forward` : "Take a firm forward",
+        () => say(`Take ${p.firm}'s proposal forward for "${d.title}".`),
+        p ? "Asks the firm for its engagement letter after you accept its conditions in the chat. Nothing is signed." : "Select a proposal, or name the firm in the chat.", !p);
+    }
+    if (d.view === "match") {
+      const can = (d.firms || []).filter((f) => picked.has(f.firmId)).map((f) => f.firm);
+      if (!(d.firms || []).length) return null;
+      return bar(can.length ? `Shortlist ${can.length} firm${can.length === 1 ? "" : "s"}` : "Shortlist firms",
+        () => say(`Shortlist these firms for "${d.title}": ${names(can)}.`),
+        can.length ? "Nothing is sent to the firms yet." : "Tick the firms you want, or name them in the chat.", !can.length);
+    }
+    if (d.request && !d.approved)
+      return d.readyForReview && !questions
+        ? bar("Approve", approve, "Or tell Claude in the chat what to change. Approving contacts no firm.")
+        : null;
+    const waiting = (d.firms || []).filter((f) => f.current && !f.invited).map((f) => f.firm);
+    if (d.approved && waiting.length) {
+      // Three ways to send the invitation; each posts the user's choice to the chat.
+      const ways = (d.invitation && d.invitation.methods) || { lumnia: false, byHand: true, claudeMail: true };
+      const who = names(waiting);
+      const btn = (label, text, off, primary) => h("button", { class: primary ? "primary" : null, disabled: off || sending, onclick: () => say(text) }, label);
+      return h("div", { class: "act" },
+        btn("Send via Lumnia", `Invite the shortlisted firms for "${d.title}" through Lumnia: ${who}.`, !ways.lumnia, ways.lumnia),
+        btn("Send by hand", `Invite the shortlisted firms for "${d.title}" by hand: ${who}.`, false, !ways.lumnia),
+        btn("Send with my mail in Claude", `Invite the shortlisted firms for "${d.title}" with my mail in Claude: ${who}.`, false, false),
+        h("span", { class: "hint" }, ways.lumnia
+          ? "Proposals only count when submitted through Lumnia; every email says so and links each firm in."
+          : "Lumnia email is not set up here. Proposals only count when submitted through Lumnia; every email says so and links each firm in."));
+    }
+    return null;
+  }
+
+  function due(iso) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
+    if (!m) return null;
+    const days = Math.round((new Date(+m[1], +m[2] - 1, +m[3]) - new Date(new Date().toDateString())) / 86400000);
+    return days > 1 ? `in ${days} days` : days === 1 ? "tomorrow" : days === 0 ? "today" : `${-days} day${days === -1 ? "" : "s"} ago`;
+  }
+
+  const open = (url) => request("ui/open-link", { url }).catch(() => window.open(url, "_blank"));
+
+  function h(tag, attrs, ...kids) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue;
+      if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+      else if (k === "class") el.className = v;
+      else el.setAttribute(k, v === true ? "" : v);
+    }
+    for (const k of kids.flat()) if (k != null && k !== false) el.append(k.nodeType ? k : String(k));
+    return el;
+  }
+  const root = () => document.getElementById("root");
+
+  function renderMessage(text, keep) {
+    const box = h("div", { class: "next" }, h("b", {}, "Note"), h("div", { style: "white-space:pre-wrap" }, text));
+    const card = keep && data && root().querySelector(".card");
+    if (card) { card.querySelector(".next")?.remove(); card.prepend(box); }
+    else root().replaceChildren(h("div", { class: "card" }, box));
+  }
+
+  const track = (steps, now, busy) =>
+    h("div", { class: "track" + (busy ? " busy" : ""), role: "list", "aria-label": "Request progress" },
+      steps.map((s, i) => h("div", { role: "listitem", class: "step " + (i + 1 < now ? "done" : i + 1 === now ? "now" : ""), "aria-current": i + 1 === now ? "step" : null }, h("div", { class: "bar" }), s)));
+
+  const working = (title, sub) =>
+    h("div", { class: "working", role: "status" }, h("span", { class: "dot" }), h("div", {}, h("b", {}, title), sub ? h("div", { class: "sub" }, sub) : null));
+
+  /** What Lumnia is doing right now, from the tool and its arguments. */
+  function activity() {
+    const a = input || {};
+    const tool = toolName ||
+      (a.description ? "create_draft_request" : a.answers || a.message ? "reply_to_draft" : a.changes ? "edit_request" : a.firms ? "shortlist_firms" : "");
+    const clip = (t) => { t = String(t || "").trim(); return t.length > 180 ? t.slice(0, 177) + "…" : t; };
+    return ({
+      create_draft_request: { step: 1, title: "Lumnia is drafting your request", sub: clip(a.description) || "Turning your description into a request firms can price." },
+      reply_to_draft: { step: 1, title: "Lumnia is updating the request", sub: clip(a.message) || "Working your answers into the draft." },
+      edit_request: { step: 1, title: "Saving your changes" },
+      approve_request: { step: 1, title: "Approving the request" },
+      match_firms: { step: 2, title: "Lumnia is reading the firms", sub: "It compares each firm with the approved request. This can take a couple of minutes." },
+      shortlist_firms: { step: 2, title: "Saving your shortlist" },
+      invite_firms: { step: 3, title: "Preparing the invitations" },
+      mark_invited: { step: 3, title: "Recording the invitations" },
+      edit_invitation: { step: 2, title: "Saving the invitation" },
+      answer_firm_question: { step: 3, title: "Publishing your answer" },
+      summarise_proposals: { step: 3, title: "Lumnia is reading the proposals", sub: "It scores each proposal against your request. This can take a minute." },
+      add_example_proposals: { step: 3, title: "Adding example proposals" },
+      prepare_engagement: { step: 4, title: "Asking the firm for its engagement letter" },
+    })[tool] || { step: 0, title: "Loading the request" };
+  }
+
+  // Before the result is in: say what is happening instead of a bare "Loading".
+  function renderWorking() {
+    const a = activity();
+    root().replaceChildren(h("div", { class: "card" },
+      h("div", {}, h("div", { class: "eyebrow" }, "Lumnia request")),
+      track(STEPS, a.step, true),
+      working(a.title, a.sub),
+      h("div", { class: "skel", style: "width:70%" }), h("div", { class: "skel", style: "width:45%" })));
+  }
+
+  function facts(r) {
+    const f = (label, value) => h("div", { class: "fact" + (value ? "" : " unset") }, h("small", {}, label), value || "Not set");
+    const fees = { fixed: "Fixed fee", hourly: "Hourly", propose: "Firms propose" };
+    return h("div", { class: "facts" },
+      f("Countries", (r.countries || []).join(", ")),
+      f("Expertise", (r.expertise || []).join(", ")),
+      f("Fees", fees[r.fees] || r.fees),
+      f("Budget shown to firms", r.budget),
+      f("Delivery", r.delivery),
+      f("Proposals due", r.proposalsDue),
+      f("Client named to firms", r.anonymous ? "No, anonymous" : "Yes"));
+  }
+
+  const part = (title, body) => h("section", {}, h("h2", {}, title), body);
+  const list = (title, items, numbered) =>
+    (items || []).length ? part(title, h(numbered ? "ol" : "ul", {}, items.map((x) => h("li", {}, x)))) : null;
+
+  const doc = (r) => h("div", { class: "doc" },
+    part("Summary", h("p", {}, r.summary)),
+    r.businessContext ? part("Business context", h("p", {}, r.businessContext)) : null,
+    (r.scope || []).length ? part("Scope", h("ol", {}, r.scope.map((s) => h("li", {}, s.title, s.phase ? h("span", { class: "tag" }, s.phase) : null, s.optional ? h("span", { class: "tag" }, "optional") : null)))) : list("Scope", r.deliverables, true),
+    list("Out of scope", r.outOfScope),
+    list("Assumptions", r.assumptions),
+    facts(r),
+    r.preferences ? part("Preferences", h("p", {}, r.preferences)) : null);
+
+  // The firms Lumnia ranked for the approved request, with its reasons.
+  function matches(d) {
+    const sub = (title, items) => (items || []).length ? [h("h3", {}, title), h("ul", {}, items.map((x) => h("li", {}, x)))] : [];
+    return [
+      d.summary ? h("p", { style: "margin:0" }, d.summary) : null,
+      h("section", {},
+        h("h2", {}, `Firms that fit (${d.firms.length})` + (d.firmsRead ? ` · Lumnia read ${d.firmsRead}` : "")),
+        h("div", { class: "matches" }, d.firms.map((f) => h("div", { class: "match" + (picked.has(f.firmId) ? " picked" : "") },
+          h("div", { class: "match-top" },
+            h("label", {},
+              !said && !f.status ? h("input", { type: "checkbox", checked: picked.has(f.firmId), "aria-label": `Shortlist ${f.firm}`,
+                onchange: (e) => { e.target.checked ? picked.add(f.firmId) : picked.delete(f.firmId); render(); } }) : null,
+              h("span", { class: "rank" }, `${f.rank}.`), h("b", {}, f.firm)),
+            f.status ? h("span", { class: "tag on" }, f.status) : null,
+            h("span", { class: "fit", title: "Lumnia's fit score out of 100" }, `Fit ${f.fit}`)),
+          h("p", {}, f.why),
+          (f.reasons || []).length || (f.toConfirm || []).length || f.askThem
+            ? h("details", {}, h("summary", {}, "Why it fits and what to confirm"),
+                sub("Why it fits", f.reasons), sub("To confirm", f.toConfirm),
+                f.askThem ? [h("h3", {}, "Ask them"), h("p", {}, f.askThem)] : null)
+            : null)))),
+      h("div", { class: "hint" }, "Fit scores are Lumnia's view, not a guarantee."),
+    ];
+  }
+
+  // The proposals side by side, best score first.
+  function proposals(d) {
+    const sub = (title, body) => body ? [h("h3", {}, title), h("p", {}, body)] : [];
+    const items = (title, xs) => (xs || []).length ? [h("h3", {}, title), h("ul", {}, xs.map((x) => h("li", {}, x.text || x)))] : [];
+    return [
+      d.lumniaSummary ? h("p", { style: "margin:0" }, d.lumniaSummary) : null,
+      h("section", {},
+        h("h2", {}, `Proposals (${d.proposals.length})` + (d.budget ? ` · budget ${d.budget}` : "")),
+        h("div", { class: "matches" }, d.proposals.map((p) => {
+          const can = !said && !d.engagementDraft && !d.engagedFirm && !p.blocked.length;
+          return h("div", { class: "match" + (chosen === p.proposalId || p.chosen ? " picked" : "") },
+            h("div", { class: "match-top" },
+              h("label", {},
+                can ? h("input", { type: "radio", name: "proposal", checked: chosen === p.proposalId, "aria-label": `Select ${p.firm}`,
+                  onchange: () => { chosen = p.proposalId; render(); } }) : null,
+                h("b", {}, p.firm)),
+              p.chosen ? h("span", { class: "tag on" }, "Chosen") : null,
+              p.lumniaPick ? h("span", { class: "tag on" }, "Lumnia's pick") : null,
+              p.example ? h("span", { class: "tag warn", title: "Illustrative, not a real quote" }, "Example") : null,
+              p.lumniaScore != null ? h("span", { class: "fit", title: "Lumnia's score out of 100" }, `Score ${p.lumniaScore}`) : null),
+            h("div", { class: "nums" },
+              h("span", {}, h("b", {}, p.fixedFee), p.againstBudget ? h("span", { class: p.overBudget ? "over" : "" }, ` · ${p.againstBudget}`) : null),
+              h("span", {}, p.timing)),
+            p.lumniaVerdict ? h("p", {}, p.lumniaVerdict) : null,
+            p.blocked.length ? h("div", { class: "blocked" }, "Cannot be chosen yet: " + p.blocked.join(" ")) : null,
+            h("details", {}, h("summary", {}, (p.conditions || []).length ? `Details and ${p.conditions.length} condition${p.conditions.length === 1 ? "" : "s"} to accept` : "Details"),
+              items("To accept if you choose it", p.conditions),
+              sub("Approach", p.approach), sub("Team", p.team), sub("Excludes", p.exclusions), sub("Assumes", p.assumptions), sub("Coverage", p.note)));
+        }))),
+      (d.stillWaitingFor || []).length ? h("div", { class: "hint" }, "Still waiting for: " + d.stillWaitingFor.join(", ") + ".") : null,
+      h("div", { class: "hint" }, "Scores are Lumnia's view, not a guarantee." + (d.proposals.some((p) => p.example) ? " Proposals marked Example are illustrative, not real quotes." : "")),
+    ];
+  }
+
+  // The firm taken forward, and where its engagement letter stands.
+  const engagement = (d) => {
+    const e = d.engagementDraft;
+    if (!e) return null;
+    return h("section", {}, h("h2", {}, "Engagement"),
+      h("div", {}, h("b", {}, e.firm), e.fixedFee ? ` · ${e.fixedFee}` : ""),
+      h("div", { class: "hint" }, e.letter ? "The firm's draft engagement letter is in. Nothing is signed until you confirm in Lumnia."
+        : "Lumnia asked the firm for a draft engagement letter. Delivery has not started."),
+      e.letter ? h("details", {}, h("summary", {}, "Draft engagement letter"), h("div", { class: "letter" }, e.letter)) : null,
+      h("details", {}, h("summary", {}, "Your engagement requirements" + (e.conditionsAccepted ? ` · ${e.conditionsAccepted} condition${e.conditionsAccepted === 1 ? "" : "s"} accepted` : "")),
+        h("div", { class: "letter" }, e.requirements)),
+      e.letter ? h("div", { class: "act" }, h("button", { class: "primary", onclick: () => open(e.confirmInLumnia) }, "Review and confirm in Lumnia"),
+        h("span", { class: "hint" }, "Confirming the engagement happens in Lumnia, not in the chat.")) : null);
+  };
+
+  // What firms asked, and what every invited firm was told.
+  const firmQuestions = (d) => (d.firmQuestions || []).length
+    ? part("Questions from firms", h("div", { style: "display:grid;gap:8px" }, d.firmQuestions.map((q) =>
+        h("div", { class: "qa" + (q.answer ? "" : " open") }, h("small", {}, q.firm + (q.asked ? " · " + q.asked : "")), h("div", {}, q.question),
+          q.answer ? h("div", {}, h("b", {}, "Answer: "), q.answer) : h("small", {}, "Waiting for your answer, in the chat.")))))
+    : null;
+
+  const invitation = (d) => d.invitation
+    ? h("details", { open: (d.firms || []).some((f) => f.current && !f.invited) }, h("summary", {}, "The invitation firms receive"),
+        h("div", { class: "letter" }, h("b", {}, d.invitation.subject), "\n\n", d.invitation.body),
+        d.invitation.note ? h("div", { class: "hint", style: "margin-top:6px" }, d.invitation.note) : null)
+    : null;
+
+  // Questions and edits happen in the chat. Approve, Shortlist and Invite post
+  // the user's choice to the chat; the card itself changes nothing.
+  function render() {
+    const d = data, r = d.request;
+    const steps = Array.isArray(d.steps) && d.steps.length ? d.steps : STEPS;
+    const now = d.step || 0;
+    const open_ = (d.openQuestions || []).length + (d.detailQuestions || []).length;
+    const isMatch = d.view === "match";
+    const isProposals = d.view === "proposals";
+    const firms = (d.firms || []).length && !isMatch
+      ? h("section", {}, h("h2", {}, `Firms (${d.firms.filter((f) => f.current).length})`),
+          h("div", {}, d.firms.map((f) => h("div", { class: "firm" }, h("span", {}, f.firm), h("span", {}, f.status)))),
+          r && r.proposalsDue && d.approved && !d.engagedFirm
+            ? h("div", { class: "due" }, `Proposals due ${r.proposalsDue}` + (due(r.proposalsDue) ? ` · ${due(r.proposalsDue)}` : "")) : null)
+      : null;
+    const busy = d.stillWorking
+      ? working(isMatch ? "Lumnia is still reading the firms" : isProposals ? "Lumnia is still scoring the proposals" : "Lumnia is still preparing the request",
+          (isMatch && d.firmsRead ? `Read ${d.firmsRead} so far. ` : "") + "This card updates when it is done.")
+      : null;
+    // Nothing to show yet and nothing running: say what comes next.
+    const note = !busy && !r && !(isMatch && (d.firms || []).length) && !(isProposals && (d.proposals || []).length) && (d.error || d.next)
+      ? h("div", { class: "next" }, d.error || d.next) : null;
+
+    root().replaceChildren(h("div", { class: "card" },
+      h("div", { class: "top" },
+        h("div", {},
+          h("div", { class: "eyebrow" }, now ? `Lumnia request · step ${now} of ${steps.length}` : "Lumnia request"),
+          d.title ? h("h1", {}, d.title) : null,
+          d.stage ? h("div", { class: "stage" }, d.stage) : null),
+        d.openInLumnia ? h("div", { class: "actions" }, h("button", { onclick: () => open(d.openInLumnia) }, "Open in Lumnia")) : null),
+      track(steps, now, !!d.stillWorking),
+      busy, note,
+      open_ ? h("div", { class: "hint" }, `Lumnia has ${open_} question${open_ === 1 ? "" : "s"} for you in the chat.`) : null,
+      isMatch && (d.firms || []).length ? matches(d) : null,
+      isProposals ? engagement(d) : null,
+      isProposals && (d.proposals || []).length ? proposals(d) : null,
+      // Once approved, the firms are what matters; the request folds away.
+      r && d.approved ? [engagement(d), firms, firmQuestions(d), invitation(d), h("details", {}, h("summary", {}, "The request firms receive"), doc(r))] : null,
+      r && !d.approved ? [doc(r), firms] : null,
+      !r ? firms : null,
+      action(d),
+      d.proposalsReceived ? h("div", { class: "hint" }, `${d.proposalsReceived} proposal(s) received.`) : null,
+      d.engagedFirm ? h("div", {}, "Engaged: ", h("b", {}, d.engagedFirm)) : null,
+    ));
+    if (d.stillWorking) follow();
+  }
+
+  // Lumnia outlasted the tool call: keep checking so the card does not go stale.
+  function follow() {
+    if (checking || checks >= 40 || !data || !data.requestId) return;
+    checking = true;
+    const match = data.view === "match" || data.view === "proposals";
+    setTimeout(() => {
+      checks++;
+      request("tools/call", { name: data.view === "match" ? "match_firms" : data.view === "proposals" ? "summarise_proposals" : "get_request", arguments: { requestId: data.requestId } }, 170000)
+        .then((r) => { checking = false; if (!take(r)) follow(); })
+        .catch(() => { checking = false; if (checks < 3) follow(); });
+    }, match ? 2000 : 5000);
+  }
+
+  new ResizeObserver(() => {
+    const b = document.documentElement.getBoundingClientRect();
+    notify("ui/notifications/size-changed", { width: Math.ceil(b.width), height: Math.ceil(b.height) });
+  }).observe(document.documentElement);
+
+  renderWorking();
+  request("ui/initialize", {
+    protocolVersion: "2026-01-26",
+    appInfo: { name: "lumnia-request-card", version: "0.4.0" },
+    appCapabilities: {},
+  }).then((res) => { applyContext(res && res.hostContext); }).catch(() => {})
+    .finally(() => notify("ui/notifications/initialized", {}));
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "lumnia",
+  "owner": {
+    "name": "Lumnia"
+  },
+  "plugins": [
+    {
+      "name": "lumnia",
+      "source": "./lumnia",
+      "description": "Draft, refine, approve and shortlist Lumnia legal requests from Claude, with an inline status card."
+    }
+  ]
+}
