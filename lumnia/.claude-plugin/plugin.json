@@ -3,7 +3,16 @@
   "version": "0.9.0",
   "description": "Run Lumnia legal requests from Claude: draft, answer Lumnia's questions, approve, match, shortlist and invite firms, answer their questions, compare proposals and take a firm forward, with an inline card. Emailing firms and confirming the engagement stay in Lumnia.",
   "author": {
-    "name": "Lumnia"
+    "name": "Lumnia",
+    "url": "https://lumnia.com"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "homepage": "https://lumnia.com",
+  "repository": "https://github.com/lumnia-legal/claude-plugin",
+  "keywords": [
+    "legal",
+    "law firms",
+    "rfp",
+    "procurement"
+  ]
 }

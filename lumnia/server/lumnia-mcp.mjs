@@ -4,9 +4,11 @@
 // shortlisted firms, answers their questions, compares proposals and asks the
 // chosen firm for its engagement letter.
 // Emailing firms and confirming the engagement stay in Lumnia.
+import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
 import { createInterface } from "node:readline";
+import { fileURLToPath } from "node:url";
 
 const BASE = (process.env.LUMNIA_URL || "http://127.0.0.1:3090").replace(
   /\/+$/,
@@ -26,7 +28,24 @@ const cardMeta = { ui: { resourceUri: CARD_URI }, "ui/resourceUri": CARD_URI };
 // the user reads, so the text result must not repeat it. LUMNIA_CARD=on|off
 // overrides what the host advertises.
 const UI_EXTENSION = "io.modelcontextprotocol/ui";
-let hostShowsCard = process.env.LUMNIA_CARD === "on";
+// One context per connection. Run as a script, this file serves a single
+// stdio connection (stdioContext). Imported by the Lumnia app, it serves many
+// hosted connections at once, each call inside its own context.
+//   base      where links for the user point
+//   apiBase   where the Lumnia API is called
+//   internalKey  proves a call to a loopback apiBase comes from the app itself
+//   auth      { bearer } for a hosted OAuth connection, or { cookie } for a session
+//   showsCard whether this host renders the card
+//   send      delivers one JSON-RPC message to the host
+const contexts = new AsyncLocalStorage();
+const stdioContext = {
+  base: BASE,
+  apiBase: BASE,
+  auth: { cookie: "" },
+  showsCard: process.env.LUMNIA_CARD === "on",
+  send: (message) => process.stdout.write(JSON.stringify(message) + "\n"),
+};
+const ctx = () => contexts.getStore() || stdioContext;
 const CARD_NOTE =
   "The user is already reading this request in the Lumnia card shown with this result. Do not repeat or summarise the request in chat. Write at most two short sentences on what matters (for example what changed, or what Lumnia kept private), then take the next step: a question box for openQuestions, then for detailQuestions; once both are empty, the review, asked in one line of plain text with no question box, so the card stays readable.\n\n";
 // During Lumnia's questions there is no card: the questions go in Claude's own
@@ -39,11 +58,11 @@ const MATCH_NOTE =
   "The user is already reading the ranked firms, with Lumnia's reasons and what to confirm, in the Lumnia card shown with this result. Do not repeat or summarise the firms in chat. Write at most two short sentences, then ask in one line of plain text which firms to shortlist: no question box, so the card stays readable. The user can tick firms on the card or name them.\n\n";
 const PROPOSALS_NOTE =
   "The user is already reading the proposals side by side, with Lumnia's score, verdict and each proposal's conditions, in the Lumnia card shown with this result. Do not repeat or summarise them in chat. Write at most two short sentences, then ask in one line of plain text which firm they want to take forward: no question box, so the card stays readable.\n\n";
-let cookie = "";
 
 class LumniaError extends Error {}
 
 async function signIn() {
+  const { apiBase: BASE, internalKey, auth } = ctx();
   // A hosted workspace signs in with the user's own account; a local demo has no accounts.
   const body =
     EMAIL && PASSWORD
@@ -53,7 +72,10 @@ async function signIn() {
   try {
     res = await fetch(`${BASE}/api/session`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: {
+        "content-type": "application/json",
+        ...(internalKey ? { "x-lumnia-internal": internalKey } : {}),
+      },
       body: JSON.stringify(body),
     });
   } catch {
@@ -68,21 +90,25 @@ async function signIn() {
         : `Lumnia at ${BASE} needs an account. Set LUMNIA_EMAIL and LUMNIA_PASSWORD.`,
     );
   const set = res.headers.getSetCookie?.() || [];
-  cookie = set
+  auth.cookie = set
     .map((c) => c.split(";")[0])
     .filter((c) => c.startsWith("lumnia_session="))
     .join("; ");
-  if (!cookie) throw new LumniaError("Lumnia did not start a session.");
+  if (!auth.cookie) throw new LumniaError("Lumnia did not start a session.");
 }
 
 async function api(path, method = "GET", body, retried = false) {
-  if (!cookie) await signIn();
+  const { apiBase: BASE, internalKey, auth } = ctx();
+  if (!auth.bearer && !auth.cookie) await signIn();
   let res;
   try {
     res = await fetch(`${BASE}/api${path}`, {
       method,
       headers: {
-        cookie,
+        ...(auth.bearer
+          ? { authorization: `Bearer ${auth.bearer}` }
+          : { cookie: auth.cookie }),
+        ...(internalKey ? { "x-lumnia-internal": internalKey } : {}),
         ...(body ? { "content-type": "application/json" } : {}),
       },
       body: body ? JSON.stringify(body) : undefined,
@@ -90,8 +116,12 @@ async function api(path, method = "GET", body, retried = false) {
   } catch {
     throw new LumniaError(`Lumnia is not reachable at ${BASE}.`);
   }
+  if (res.status === 401 && auth.bearer)
+    throw new LumniaError(
+      "Your Lumnia sign-in has expired. Reconnect Lumnia and try again.",
+    );
   if (res.status === 401 && !retried) {
-    cookie = "";
+    auth.cookie = "";
     return api(path, method, body, true);
   }
   const data = await res.json().catch(() => ({}));
@@ -104,7 +134,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /** "A", "A and B", "A, B and C". */
 const names_ = (xs) =>
   xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}` : xs[0] || "";
-const link = (id, tab = "") => `${BASE}/#/matters/${id}${tab ? `/${tab}` : ""}`;
+const link = (id, tab = "") =>
+  `${ctx().base}/#/matters/${id}${tab ? `/${tab}` : ""}`;
 const money = (amount, currency = "EUR") =>
   amount == null ? null : `${currency} ${Number(amount).toLocaleString("en")}`;
 const invited = (i) => i.status !== "shortlisted";
@@ -1867,14 +1898,37 @@ function proposalsReview(out) {
   return lines.join("\n");
 }
 
+// What each tool does to Lumnia, for the host's permission prompts.
+//   read       changes nothing
+//   write      adds or advances something, nothing is lost
+//   overwrite  replaces what was saved before
+// reachesFirms: the result is seen by people outside the workspace.
+const TOOL_HINTS = {
+  create_draft_request: { title: "Draft a legal request", kind: "write" },
+  reply_to_draft: { title: "Answer Lumnia's questions", kind: "overwrite" },
+  approve_request: { title: "Approve the request", kind: "write", idempotent: true },
+  edit_request: { title: "Edit the request", kind: "overwrite", idempotent: true },
+  list_requests: { title: "List requests", kind: "read", idempotent: true },
+  spend_statistics: { title: "Legal spend", kind: "read", idempotent: true },
+  get_request: { title: "Show a request", kind: "read", idempotent: true },
+  // Ranking is worked out and kept with the request; nothing the user wrote changes.
+  match_firms: { title: "Match firms", kind: "write", idempotent: true },
+  shortlist_firms: { title: "Save the shortlist", kind: "overwrite", idempotent: true },
+  edit_invitation: { title: "Edit the invitation", kind: "overwrite", idempotent: true },
+  invite_firms: { title: "Invite firms", kind: "write", reachesFirms: true },
+  mark_invited: { title: "Record sent invitations", kind: "write", reachesFirms: true },
+  answer_firm_question: { title: "Answer a firm's question", kind: "write", reachesFirms: true },
+  summarise_proposals: { title: "Compare proposals", kind: "write", idempotent: true },
+  add_example_proposals: { title: "Add example proposals", kind: "write" },
+  prepare_engagement: { title: "Take a firm forward", kind: "write", reachesFirms: true },
+};
+
 const reply = (id, result, error) =>
-  process.stdout.write(
-    JSON.stringify({
-      jsonrpc: "2.0",
-      id,
-      ...(error ? { error } : { result }),
-    }) + "\n",
-  );
+  ctx().send({
+    jsonrpc: "2.0",
+    id,
+    ...(error ? { error } : { result }),
+  });
 
 async function handle(msg) {
   const { id, method, params } = msg;
@@ -1882,7 +1936,7 @@ async function handle(msg) {
   if (method === "initialize") {
     const caps = params?.capabilities || {};
     if (!process.env.LUMNIA_CARD)
-      hostShowsCard = Boolean(
+      ctx().showsCard = Boolean(
         caps.extensions?.[UI_EXTENSION] || caps.experimental?.[UI_EXTENSION],
       );
     return reply(id, {
@@ -1923,6 +1977,18 @@ async function handle(msg) {
     return reply(id, {
       tools: Object.entries(tools).map(([name, t]) => ({
         name,
+        ...(TOOL_HINTS[name]
+          ? {
+              title: TOOL_HINTS[name].title,
+              annotations: {
+                title: TOOL_HINTS[name].title,
+                readOnlyHint: TOOL_HINTS[name].kind === "read",
+                destructiveHint: TOOL_HINTS[name].kind === "overwrite",
+                idempotentHint: Boolean(TOOL_HINTS[name].idempotent),
+                openWorldHint: Boolean(TOOL_HINTS[name].reachesFirms),
+              },
+            }
+          : {}),
         description: t.description,
         inputSchema: t.inputSchema,
         ...(t.card ? { _meta: cardMeta } : {}),
@@ -1941,25 +2007,23 @@ async function handle(msg) {
         if (token === undefined) return;
         // Progress must keep rising, even when the count has not moved.
         last = done != null && done > last ? done : last + (total ? 0.01 : 1);
-        process.stdout.write(
-          JSON.stringify({
-            jsonrpc: "2.0",
-            method: "notifications/progress",
-            params: {
-              progressToken: token,
-              progress: last,
-              ...(total ? { total } : {}),
-              message,
-            },
-          }) + "\n",
-        );
+        ctx().send({
+          jsonrpc: "2.0",
+          method: "notifications/progress",
+          params: {
+            progressToken: token,
+            progress: last,
+            ...(total ? { total } : {}),
+            message,
+          },
+        });
       };
       const out = await tool.run(params.arguments || {}, progress);
       const isRequest = Boolean(
         (tool.card || tool.qa) && out && !Array.isArray(out),
       );
       // Question-and-answer steps never render the card; get_request does.
-      const qaOnly = Boolean(tool.qa && hostShowsCard);
+      const qaOnly = Boolean(tool.qa && ctx().showsCard);
       const isMatch = isRequest && out.view === "match";
       const isProposals = isRequest && out.view === "proposals";
       // One place to read the request or the ranked firms: the card where the
@@ -1967,7 +2031,7 @@ async function handle(msg) {
       const onCard =
         isRequest &&
         !qaOnly &&
-        hostShowsCard &&
+        ctx().showsCard &&
         Boolean(
           isMatch
             ? out.firms?.length
@@ -2025,13 +2089,33 @@ async function handle(msg) {
   reply(id, undefined, { code: -32601, message: "Method not found." });
 }
 
-createInterface({ input: process.stdin }).on("line", (line) => {
-  if (!line.trim()) return;
-  let msg;
+/**
+ * Handle one JSON-RPC message for a hosted connection. `context` is described
+ * at `contexts` above; every message the server sends goes to context.send.
+ */
+export const handleMessage = (msg, context) =>
+  contexts.run(context, () => handle(msg));
+export const toolNames = Object.keys(tools);
+
+const runAsScript = (() => {
   try {
-    msg = JSON.parse(line);
+    return (
+      Boolean(process.argv[1]) &&
+      realpathSync(process.argv[1]) ===
+        realpathSync(fileURLToPath(import.meta.url))
+    );
   } catch {
-    return;
+    return false;
   }
-  void handle(msg);
-});
+})();
+if (runAsScript)
+  createInterface({ input: process.stdin }).on("line", (line) => {
+    if (!line.trim()) return;
+    let msg;
+    try {
+      msg = JSON.parse(line);
+    } catch {
+      return;
+    }
+    void handle(msg);
+  });

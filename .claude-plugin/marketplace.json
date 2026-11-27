@@ -9,5 +9,8 @@
       "source": "./lumnia",
       "description": "Draft, refine, approve and shortlist Lumnia legal requests from Claude, with an inline status card."
     }
-  ]
+  ],
+  "metadata": {
+    "description": "Lumnia for Claude: draft legal requests, match and invite law firms, and compare proposals."
+  }
 }
