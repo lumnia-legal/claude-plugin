@@ -4,5 +4,6 @@
   "description": "Run Lumnia legal requests from Claude: draft, answer Lumnia's questions, approve, match, shortlist and invite firms, answer their questions, compare proposals and take a firm forward, with an inline card. Emailing firms and confirming the engagement stay in Lumnia.",
   "author": {
     "name": "Lumnia"
-  }
+  },
+  "license": "MIT"
 }
