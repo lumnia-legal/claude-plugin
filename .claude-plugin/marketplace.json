@@ -1,7 +1,8 @@
 {
   "name": "lumnia",
   "owner": {
-    "name": "Lumnia"
+    "name": "Lab 42 B.V.",
+    "email": "info@lumnia.com"
   },
   "plugins": [
     {

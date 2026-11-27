@@ -60,3 +60,12 @@ Any MCP host can connect to the same server:
 ```
 claude mcp add --transport http lumnia https://mcp.lumnia.com/mcp
 ```
+
+## Privacy, terms and support
+
+Lumnia is a product of Lab 42 B.V., Amsterdam, the Netherlands (KvK 93066880).
+
+- [Privacy policy](https://lumnia.com/privacy)
+- [Terms of use](https://lumnia.com/terms)
+- [Cookie policy](https://lumnia.com/cookies)
+- [Support](https://lumnia.com/support) · info@lumnia.com

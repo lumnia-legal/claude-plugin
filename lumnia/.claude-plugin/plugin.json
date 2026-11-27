@@ -1,10 +1,11 @@
 {
   "name": "lumnia",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "description": "Run Lumnia legal requests from Claude: draft, answer Lumnia's questions, approve, match, shortlist and invite firms, answer their questions, compare proposals and take a firm forward, with an inline card. Emailing firms and confirming the engagement stay in Lumnia.",
   "author": {
-    "name": "Lumnia",
-    "url": "https://lumnia.com"
+    "name": "Lumnia (Lab 42 B.V.)",
+    "url": "https://lumnia.com",
+    "email": "info@lumnia.com"
   },
   "license": "MIT",
   "homepage": "https://lumnia.com",
@@ -14,5 +15,6 @@
     "law firms",
     "rfp",
     "procurement"
-  ]
+  ],
+  "privacyPolicyUrl": "https://lumnia.com/privacy"
 }
