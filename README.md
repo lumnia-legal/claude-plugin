@@ -27,32 +27,36 @@ claude plugin install lumnia@lumnia
 
 Start a new session afterwards so the plugin loads.
 
-## Requirements
+## Sign in
 
-- Node.js 18 or later. The MCP server is a single dependency-free script.
-- A Lumnia workspace the plugin can reach.
+The first time Claude uses Lumnia, your browser opens Lumnia's sign-in page.
 
-## Configuration
+- **Have an account?** Sign in and allow Claude to use it.
+- **New to Lumnia?** Create an account on the same page. Lumnia emails you a
+  6-digit code to confirm your address, and you get your own private workspace.
 
-The server reads these environment variables:
-
-| Variable | Purpose |
-|---|---|
-| `LUMNIA_URL` | Base URL of your Lumnia workspace. Defaults to `http://127.0.0.1:3090`, a local demo. |
-| `LUMNIA_EMAIL` | Email of your Lumnia account. Not needed for a local demo. |
-| `LUMNIA_PASSWORD` | Password of your Lumnia account. Not needed for a local demo. |
-| `LUMNIA_CARD` | `on` or `off` to force the inline card, overriding what the host advertises. |
-
-The plugin talks only to the Lumnia workspace at `LUMNIA_URL`.
+There are no keys or passwords to configure. Claude receives a token that acts
+as you, with your access, and you can sign in to the same account at
+https://app.lumnia.com.
 
 ## What is in the box
 
 - `lumnia/skills/lumnia-requests` – the skill that guides Claude through a request.
-- `lumnia/server/lumnia-mcp.mjs` – the MCP server with the Lumnia tools.
-- `lumnia/server/request-card.html` – the inline request card.
+- `lumnia/.mcp.json` – connects Claude to Lumnia's MCP server at
+  `https://mcp.lumnia.com/mcp`, which provides the tools and the inline card.
+
+The plugin talks only to Lumnia (`mcp.lumnia.com` and `app.lumnia.com`).
 
 ## Usage
 
 Ask Claude for outside legal help, for example "I need a law firm to review our
 SaaS reseller agreement", or ask about existing work: "where do my Lumnia
 requests stand?"
+
+## Without the plugin
+
+Any MCP host can connect to the same server:
+
+```
+claude mcp add --transport http lumnia https://mcp.lumnia.com/mcp
+```
