@@ -1,7 +1,7 @@
 {
   "name": "lumnia",
-  "version": "0.10.1",
-  "description": "Run Lumnia legal requests from Claude: draft, answer Lumnia's questions, approve, match, shortlist and invite firms, answer their questions, compare proposals and take a firm forward, with an inline card. Emailing firms and confirming the engagement stay in Lumnia.",
+  "version": "0.10.2",
+  "description": "Draft legal requests, shortlist law firms and compare proposals in Claude. Send invitations through Lumnia or, with your approval, your connected mail tool such as Outlook. Confirm the engagement in Lumnia.",
   "author": {
     "name": "Lumnia (Lab 42 B.V.)",
     "url": "https://lumnia.com",

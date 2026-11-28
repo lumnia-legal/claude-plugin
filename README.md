@@ -6,8 +6,9 @@ shows the request on an inline card for you to review and approve. From there
 you can see which law firms fit, shortlist and invite them, answer their
 questions, compare proposals side by side and take a firm forward.
 
-Nothing is sent or approved without your say-so in chat. Emailing firms and
-confirming the engagement stay in Lumnia.
+You choose the firms and approve the invitation before it goes out. Send it
+through Lumnia, send it yourself, or ask Claude to use your connected mail
+tool. You review and confirm the final engagement in Lumnia.
 
 ## Install
 
@@ -45,7 +46,11 @@ https://app.lumnia.com.
 - `lumnia/.mcp.json` – connects Claude to Lumnia's MCP server at
   `https://mcp.lumnia.com/mcp`, which provides the tools and the inline card.
 
-The plugin talks only to Lumnia (`mcp.lumnia.com` and `app.lumnia.com`).
+The bundled connector uses `mcp.lumnia.com` and `app.lumnia.com`. If you
+choose a separately connected mail tool such as Outlook, Claude passes it
+each approved recipient address, subject and message, including any Lumnia
+request link in the invitation. Your mail provider delivers the message.
+After delivery, Claude records which firms were invited in Lumnia.
 
 ## Usage
 
