@@ -7,13 +7,13 @@ description: Use when the user wants outside legal help or asks about their Lumn
 
 Lumnia is where a company describes legal work, invites law firms and compares proposals. With the `lumnia` tools you can run a request (RFP) in chat, from first description through review and approval to a firm shortlist, inviting those firms, answering their questions, comparing proposals and taking one firm forward. Every step that changes the request needs the user's clear say-so in chat first.
 
-## The flow: Draft, Match, Connect, Engage
+## The flow: Request, Match, Connect, Engage
 
-1. **Draft**: `create_draft_request` with the user's own description of the work.
-2. **Questions**: while the result has `openQuestions`, ask them in question boxes (see below), then send the answers with `reply_to_draft` using `answers: [{question: <number>, answer: "..."}]`. Repeat until Lumnia has no open questions or the user wants to move on.
-3. **Details**: once `openQuestions` is empty, the result may carry `detailQuestions`: what firms still need to price the request (budget, delivery, proposals due). Ask them the same way, in one call. Save the picks in a single `edit_request`, merging each chosen option's `save` object into `changes`; an "Other" answer goes in the same field in the user's words. An option with `save: null` (leave it open) needs no call, and is not asked again in this conversation.
-4. **Review**: once the questions and details are settled, call `get_request` to show the request card (unless `edit_request` just showed it), then review it (see below) and let the user edit it until they are happy.
-5. **Approve**: `approve_request`, only after the user approves with the card's button or clearly says yes in chat. When their message names a version, pass it as `version`. If questions are still open and the user wants to approve anyway, pass `setAsideOpenQuestions: true`.
+1. **Request**: `create_draft_request` with the user's own description of the work.
+2. **One round of questions**: the result carries `openQuestions` (Lumnia's own, about the work) and `detailQuestions` (what firms need to price it: budget, delivery, proposals due). Ask them all together, once, in question boxes (see below). Then send everything in a single `reply_to_draft`: `answers: [{question: <number>, answer: "..."}]` for the open questions and `details` for the detail questions, merging each chosen option's `save` object into `details` (an "Other" answer goes in the same field in the user's words). An option with `save: null` (leave it open) adds nothing and is not asked again in this conversation. With only `detailQuestions` and no `openQuestions`, save them with `edit_request` instead.
+3. **No second round**: Lumnia drafts from that one round and states what it still assumes. Do not ask follow-up questions of your own, and ask again only if the new result has `openQuestions` that were not there before.
+4. **Review**: call `get_request` to show the request card (unless `edit_request` just showed it), then review it (see below) and let the user edit it until they are happy.
+5. **Approve**: `approve_request`, only after the user approves with the card's button or clearly says yes in chat. When their message names a version, pass it as `version`. If questions are still open and the user wants to approve anyway, pass `setAsideOpenQuestions: true`. A request without a proposals-due date cannot be approved: ask for it and save it with `edit_request` first.
 6. **Match**: call `match_firms` straight after the approval succeeds, without asking again. It ranks firms against the approved version and shows them to the user (see "Showing the matches").
 7. **Shortlist**: once the user has the matches in front of them, ask which firms to keep (see below), then call `shortlist_firms` with their `firmId`s.
 8. **Connect**: the shortlist result shows the invitation the firms will receive. Let the user change it (`edit_invitation`), then invite with `invite_firms` once they say yes to those firms by name (see "Connect").
@@ -23,10 +23,11 @@ Lumnia is where a company describes legal work, invites law firms and compares p
 
 When you have a multiple-choice question tool (AskUserQuestion), always use it for Lumnia's questions rather than listing them in text:
 
-- One box per Lumnia question, at most four per call. Start each one with "Lumnia Q<number>:" followed by Lumnia's exact wording.
+- One box per question, at most four per call. Lumnia's open questions come first, then the detail questions. More than four in total: make a second call straight after the first, with no text in between, so it reads as one round.
+- Start each open question with "Lumnia Q<number>:" followed by Lumnia's exact wording. Detail questions keep their own wording, with the `note` as the description.
 - Header: two or three words naming the decision (for example "Founder", "Legal form").
 - Options: Lumnia's options, word for word. Labels can be shortened to fit, but keep the full wording in the description.
-- Turn multiSelect on unless the options clearly exclude each other (for example a choice of legal form).
+- multiSelect follows the question's `choose`: on for `"several"`, off for `"one"`. Detail questions are always single choice.
 - The tool allows four options plus a built-in "Other". If Lumnia gives more than four, keep the first four and name the rest in the question text, for example "(Lumnia's fifth option, 'Individual founders', is under Other.)". Never drop or reword an option silently.
 - Send the answers back numbered as Lumnia numbered them, in Lumnia's wording. Several picks go in one answer, separated by "; ".
 
@@ -85,7 +86,7 @@ After `shortlist_firms`, the request result carries `invitation` (subject and bo
 
 ## Engage: comparing proposals and taking a firm forward
 
-1. `summarise_proposals` shows the proposals side by side: on the card when `shownToUser` is `"card"`, otherwise show the `review` Markdown verbatim. Add at most two short sentences (for example Lumnia's pick and the main trade-off), then ask in one line of plain text which firm to take forward. No question box. On the card the user selects a proposal and presses **Take … forward**, which posts their choice to the chat.
+1. `summarise_proposals` shows the proposals side by side: on the card when `shownToUser` is `"card"`, otherwise show the `review` Markdown verbatim. Add at most two short sentences (for example the main trade-off; Lumnia is independent, so do not recommend a firm), then ask in one line of plain text which firm to take forward. No question box. On the card the user selects a proposal and presses **Take … forward**, which posts their choice to the chat.
 2. Proposals with `example: true` are illustrative, not real quotes: say so. `add_example_proposals` is for demos only, when the user asks for example proposals.
 3. A proposal with `blocked` reasons cannot be chosen; tell the user why and what would fix it.
 4. Once the user names a firm, read that proposal's `conditions`. If there are any, ask the user to accept them in a multi-select question box (header "Conditions"), one option per condition in Lumnia's wording, and say that all must be accepted to go ahead. Never accept a condition on the user's behalf.
